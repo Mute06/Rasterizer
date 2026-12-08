@@ -1,4 +1,4 @@
-./build
-./outputs
-.idea
-./rasterizer
+/build
+/outputs
+/.idea
+/rasterizer
