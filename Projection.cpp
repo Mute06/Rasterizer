@@ -12,13 +12,13 @@ Matrix4 OrthographicProjection(const ImagePlane &imagePlane) {
     double n = imagePlane.near;
     double f = imagePlane.far;
 
-    M(0,0 ) =  2 / (r - l);
-    M(1,1) = 2 / (t - b);
-    M(2,2) = -2 / (f - n);
-    M(3,0) = -(r + l) / (r - l);
-    M(3,1) = -(t + b) / (t - b);
-    M(3,2) = -(f + n) / (f - n);
-    M(3,3) = 1;
+    M(0,0) = 2.0 / (r - l);
+    M(1,1) = 2.0 / (t - b);
+    M(2,2) = -2.0 / (f - n);
+    M(0,3) = -(r + l) / (r - l);
+    M(1,3) = -(t + b) / (t - b);
+    M(2,3) = -(f + n) / (f - n);
+    M(3,3) = 1.0;
     return M;
 }
 
@@ -32,13 +32,15 @@ Matrix4 PerspectiveProjection(const ImagePlane &imagePlane) {
     double n = imagePlane.near;
     double f = imagePlane.far;
 
-    M(0,0) = 2 * n / (r - l);
-    M(1,1) = 2 * n / (t - b);
+    M(0,0) = 2.0 * n / (r - l);
+    M(0,2) = (r + l) / (r - l);
+    M(1,1) = 2.0 * n / (t - b);
+    M(1,2) = (t + b) / (t - b);
 
     M(2,2) = -(f + n) / (f - n);
-    M(2,3) = -(2 * f * n) / (f - n);
+    M(2,3) = -(2.0 * f * n) / (f - n);
 
-    M(3,2) = -1;
+    M(3,2) = -1.0;
     return M;
 }
 Matrix4 CalculateProjectionMatrix(const Camera &camera) {
@@ -69,7 +71,6 @@ Matrix4 CalculateProjectionMatrix(const Camera &camera) {
     else if (camera.type == ProjectionType::Perspective) {
         P = PerspectiveProjection(plane);
     }
-    P.Print();
     return P;
 }
 

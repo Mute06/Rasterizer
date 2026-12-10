@@ -43,19 +43,9 @@ Matrix4 RotationMatrix(const Rotation &rotation) {
     Matrix4 Ry;
 
     if (d < 1e-14) {
-
         // Axis is either +X or -X
         Rx = Matrix4::Identity();
-
-        if (u.x > 0) {
-            // +X -> +Z
-            Ry = Matrix4::RotationY(Vec3(0, 0, 1));
-        }
-        else {
-            // -X -> +Z
-            Ry = Matrix4::RotationY(Vec3(0, 0, -1));
-        }
-
+        Ry = Matrix4::RotationY(u);
     }
     else {
         Rx = Matrix4::RotationX(u);
