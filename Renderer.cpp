@@ -91,6 +91,8 @@ void Renderer::DrawLine(Vec4 p0, Vec4 p1, Color c0, Color c1) {
     Vec3 s0 = (viewportMatrix * Vec4::Point(ndc0)).ToVec3();
     Vec3 s1 = (viewportMatrix * Vec4::Point(ndc1)).ToVec3();
 
+
+
     int x0 = static_cast<int>(std::round(s0.x));
     int y0 = static_cast<int>(std::round(s0.y));
     double z0 = s0.z;
@@ -99,10 +101,17 @@ void Renderer::DrawLine(Vec4 p0, Vec4 p1, Color c0, Color c1) {
     int y1 = static_cast<int>(std::round(s1.y));
     double z1 = s1.z;
 
+    x0 = std::clamp(x0, 0, width - 1);
+    y0 = std::clamp(y0, 0, height - 1);
+    x1 = std::clamp(x1, 0, width - 1);
+    y1 = std::clamp(y1, 0, height - 1);
+
+
     int dx = std::abs(x1 - x0);
     int dy = std::abs(y1 - y0);
 
     if (dx == 0 && dy == 0) {
+
         SetPixel(x0, y0, std::min(z0, z1), c0);
         return;
     }
@@ -184,6 +193,55 @@ bool Renderer::IsBackFace(const Vec3 &v0, const Vec3 &v1, const Vec3 &v2, Projec
 void Renderer::RenderSolidTriangle(const Vec4 &p0, const Vec4 &p1, const Vec4 &p2, const Color &c0, const Color &c1,
     const Color &c2) {
 
+    Vec3 p0_vec3 = p0.ToVec3();
+    Vec3 p1_vec3 = p1.ToVec3();
+    Vec3 p2_vec3 = p2.ToVec3();
+
+    Vec3 s0 = (viewportMatrix * Vec4::Point(p0_vec3)).ToVec3();
+    Vec3 s1 = (viewportMatrix * Vec4::Point(p1_vec3)).ToVec3();
+    Vec3 s2 = (viewportMatrix * Vec4::Point(p2_vec3)).ToVec3();
+
+    int xMin = std::max(0, static_cast<int>(std::floor(std::min({s0.x, s1.x, s2.x}))));
+    int xMax = std::min(width - 1, static_cast<int>(std::ceil(std::max({s0.x, s1.x, s2.x}))));
+    int yMin = std::max(0, static_cast<int>(std::floor(std::min({s0.y, s1.y, s2.y}))));
+    int yMax = std::min(height - 1, static_cast<int>(std::ceil(std::max({s0.y, s1.y, s2.y}))));
+
+    auto f01 = [&](double x, double y) {
+        return x * (s0.y - s1.y) + y * (s1.x - s0.x) + s0.x * s1.y - s0.y * s1.x;
+    };
+    auto f12 = [&](double x, double y) {
+        return x * (s1.y - s2.y) + y * (s2.x - s1.x) + s1.x * s2.y - s1.y * s2.x;
+    };
+    auto f20 = [&](double x, double y) {
+        return x * (s2.y - s0.y) + y * (s0.x - s2.x) + s2.x * s0.y - s2.y * s0.x;
+    };
+
+    double denomAlpha = f12(s0.x, s0.y);
+    double denomBeta  = f20(s1.x, s1.y);
+    double denomGamma = f01(s2.x, s2.y);
+
+    // Degenerate triangle (zero area)
+    if (denomAlpha == 0.0 || denomBeta == 0.0 || denomGamma == 0.0) {
+        return;
+    }
+
+    for (int y = yMin; y <= yMax; ++y) {
+        for (int x = xMin; x <= xMax; ++x) {
+            double alpha = f12(x, y) / denomAlpha;
+            double beta  = f20(x, y) / denomBeta;
+            double gamma = f01(x, y) / denomGamma;
+
+            if (alpha >= 0.0 && beta >= 0.0 && gamma >= 0.0) {
+                Color c{
+                    std::round(alpha * c0.r + beta * c1.r + gamma * c2.r),
+                    std::round(alpha * c0.g + beta * c1.g + gamma * c2.g),
+                    std::round(alpha * c0.b + beta * c1.b + gamma * c2.b)
+                };
+                double z = alpha * s0.z + beta * s1.z + gamma * s2.z;
+                SetPixel(x, y, z, c);
+            }
+        }
+    }
 }
 
 

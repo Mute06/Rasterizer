@@ -34,7 +34,7 @@ Matrix4 TranslationMatrix(const Translation &translation) {
 }
 
 Matrix4 RotationMatrix(const Rotation &rotation) {
-    double theta = rotation.angle * M_PI / 180.0;
+    double theta = rotation.angle *  pi / 180.0;
     Vec3 u = rotation.axis.Normalize();
 
     double d = std::hypot(u.y, u.z);

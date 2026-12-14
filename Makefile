@@ -1,32 +1,42 @@
-
 CXX = g++
-CXXFLAGS = -Wall -Wextra -std=c++17 -O2 -g
+CXXFLAGS = -Wall -Wextra -std=c++17 -O2 -g -MMD -MP
 
 TARGET = rasterizer
-BUILD_DIR = build
 
-# Find all .cpp files recursively, excluding build/
-SOURCES = $(shell find . -type f -name "*.cpp" -not -path "./$(BUILD_DIR)/*")
+# Recursive wildcard function in pure GNU Make (replaces Unix 'find')
+rwildcard = $(foreach d,$(wildcard $(1:=/*)),$(call rwildcard,$d,$2) $(filter $(subst *,%,$2),$d))
 
-# Map source files to object files inside build/
-OBJECTS = $(patsubst ./%.cpp,$(BUILD_DIR)/%.o,$(SOURCES))
+# Find all .cpp files recursively
+SOURCES = $(patsubst ./%,%,$(call rwildcard,.,*.cpp))
+OBJECTS = $(SOURCES:.cpp=.o)
+DEPS = $(SOURCES:.cpp=.d)
+
+# OS-specific binary path and clean command
+ifeq ($(OS),Windows_NT)
+    BIN = $(TARGET).exe
+    CLEAN_FILES = $(subst /,\,$(OBJECTS) $(DEPS) $(BIN))
+    RM = for %%f in ($(CLEAN_FILES)) do @if exist "%%f" del /q "%%f"
+else
+    BIN = $(TARGET)
+    RM = rm -f $(OBJECTS) $(DEPS) $(BIN)
+endif
 
 all: $(TARGET)
 
+# Alias so 'make rasterizer' works on both Windows and Linux
+$(TARGET): $(BIN)
+
 # Link executable in root
-$(TARGET): $(OBJECTS)
+$(BIN): $(OBJECTS)
 	$(CXX) $(CXXFLAGS) -o $@ $^
 
-# Compile .cpp files into build/
-$(BUILD_DIR)/%.o: %.cpp
-	@mkdir -p $(dir $@)
+# Compile .cpp files in-place
+%.o: %.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 clean:
-	rm -rf $(BUILD_DIR) $(TARGET)
+	@$(RM)
 
-.PHONY: all clean
+.PHONY: all clean $(TARGET)
 
-CXXFLAGS += -MMD -MP
-
--include $(OBJECTS:.o=.d)
+-include $(DEPS)

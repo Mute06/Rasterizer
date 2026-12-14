@@ -2,3 +2,5 @@
 /outputs
 /.idea
 /rasterizer
+/rasterizer.exe
+/*.ppm
